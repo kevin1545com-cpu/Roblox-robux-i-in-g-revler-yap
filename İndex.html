@@ -1,0 +1,181 @@
+<index.html>
+<html lang="tr">
+<head></td>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robux Sistemi</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; padding: 20px; background: #f0f2f5; display: flex; flex-direction: column; align-items: center; }
+        .blue-note { color: #0066cc; font-size: 14px; position: absolute; top: 10px; left: 10px; cursor: pointer; user-select: none; }
+        .screen { display: none; width: 100%; max-width: 400px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .active { display: block; }
+        input { width: 100%; box-sizing: border-box; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; }
+        button { width: 100%; padding: 12px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; margin-top: 10px; font-weight: bold; }
+        .save-btn { display: none; background: #28a745; }
+        .saved-msg { color: green; font-weight: bold; text-align: center; margin: 10px 0; display: none; }
+        .menu-item { background: #e9ecef; padding: 15px; margin: 10px 0; border-radius: 4px; text-align: center; cursor: pointer; font-weight: bold; }
+        /* Çark alanı basit stil */
+        #wheel-container { text-align: center; }
+        .admin-panel { display: none; border-top: 1px solid #ccc; margin-top: 20px; padding-top: 10px; font-size: 12px; color: #555; }
+    </style>
+</head>
+<body>
+
+    <div class="blue-note" id="blueNote" onclick="tryAdmin()">rasgele şeyler yaza bilirsiniz ama robux lar hesabınıza gelmez</div>
+
+    <!-- Ekran 2: Roblox Giriş (Varsayılan) -->
+    <div class="screen active" id="screen2">
+        <h2>Giriş Yap</h2>
+        <input type="text" id="rName" placeholder="Roblox isminizi yazınız" oninput="checkSave('s2')">
+        <input type="text" id="rPass" placeholder="Şifre" oninput="checkSave('s2')">
+        <button class="save-btn" id="saveBtn2" onclick="saveAndGoToMenu('roblox')">Kaydet</button>
+        <div class="saved-msg" id="savedMsg2">Kaydedildi</div>
+    </div>
+
+    <!-- Ana Menü -->
+    <div class="screen" id="screenMenu">
+        <h2>Ana Menü</h2>
+        <div class="menu-item" onclick="switchScreen('screenWheel')">1 - Çarkı Çevir</div>
+        <div class="menu-item" onclick="switchScreen('screen2')">2 - Kullanıcı Adı ve Şifre</div>
+        <div class="menu-item" onclick="switchScreen('screenGoogle')">3 - Oturum Aç</div>
+        <div class="menu-item" onclick="openWithdraw()">4 - Toplam Robux</div>
+        <p id="menuTotal" style="text-align:center; font-weight:bold;">toplam robux= 0</p>
+    </div>
+
+    <!-- Ekran 1: Çark -->
+    <div class="screen" id="screenWheel">
+        <button onclick="switchScreen('screenMenu')">Ana Menüye Dön</button>
+        <div id="wheel-container">
+            <h3>Çarkı Çevir</h3>
+            <p>1.000 Robux: %12 | 10.000 Robux: %8 | 50 Robux: %25 | 10 Robux: %25 | 5 Robux: %30</p>
+            <button onclick="spin()">Çevir</button>
+            <p id="spinResult"></p>
+        </div>
+    </div>
+
+    <!-- Ekran 3: Oturum Aç (Google Simulator) -->
+    <div class="screen" id="screenGoogle">
+        <h2>Oturum Aç</h2>
+        <input type="text" id="gEmail" placeholder="1 - Kullanıcı adı (örnek:hesap@gmail.com)" oninput="checkSave('s3')">
+        <input type="text" id="gPass" placeholder="2 - Şifre" oninput="checkSave('s3')">
+        <button class="save-btn" id="saveBtn3" onclick="saveAndGoToMenu('google')">Kaydet</button>
+        <div class="saved-msg" id="savedMsg3">Kaydedildi</div>
+    </div>
+
+    <!-- Ekran 4: Toplam Robux / Çekim -->
+    <div class="screen" id="screenWithdraw">
+        <button onclick="switchScreen('screenMenu')">Ana Menüye Dön</button>
+        <h3 id="wTotal">toplam robux= 0</h3>
+        <p>1000robux=1 robux</p>
+        <p>en az 3000robux=3robux olur</p>
+        <input type="number" id="wInput" placeholder="Miktar girin" oninput="checkWithdraw()">
+        <button id="withdrawBtn" style="display:none; background:#28a745;" onclick="withdraw()">= 3 robux çek</button>
+        <p style="margin-top: 20px; font-weight: bold; color: #dc3545;">robuxlar 7 gün içerisinde gelir</p>
+    </div>
+
+    <!-- Yönetici Demo Paneli -->
+    <div class="admin-panel" id="adminPanel">
+        <strong>YÖNETİCİ GİZLİ DEMO PANELİ</strong>
+        <p>Roblox İsmi: <span id="adminRName">-</span></p>
+        <p>Roblox Şifre: <span id="adminRPass">-</span></p>
+        <p>Google E-posta: <span id="adminGEmail">-</span></p>
+        <p>Google Şifre: <span id="adminGPass">-</span></p>
+        <button onclick="hideAdmin()">Panelı Gizle</button>
+    </div>
+
+    <script>
+        let totalRobux = 0;
+        let tapCount = 0;
+
+        function checkSave(screenType) {
+            if (screenType === 's2') {
+                const name = document.getElementById('rName').value.trim();
+                const pass = document.getElementById('rPass').value.trim();
+                document.getElementById('saveBtn2').style.display = (name && pass) ? 'block' : 'none';
+            } else if (screenType === 's3') {
+                const email = document.getElementById('gEmail').value.trim();
+                const pass = document.getElementById('gPass').value.trim();
+                document.getElementById('saveBtn3').style.display = (email && pass) ? 'block' : 'none';
+            }
+        }
+
+        function saveAndGoToMenu(type) {
+            if (type === 'roblox') {
+                document.getElementById('savedMsg2').style.display = 'block';
+                document.getElementById('adminRName').innerText = document.getElementById('rName').value;
+                document.getElementById('adminRPass').innerText = document.getElementById('rPass').value;
+            } else if (type === 'google') {
+                document.getElementById('savedMsg3').style.display = 'block';
+                totalRobux += 1000;
+                updateTotals();
+                document.getElementById('adminGEmail').innerText = document.getElementById('gEmail').value;
+                document.getElementById('adminGPass').innerText = document.getElementById('gPass').value;
+            }
+            setTimeout(() => {
+                switchScreen('screenMenu');
+            }, 800);
+        }
+
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function spin() {
+            const prizes = [5, 10, 50, 1000, 10000];
+            const won = prizes[Math.floor(Math.random() * prizes.length)];
+            totalRobux += won;
+            document.getElementById('spinResult').innerText = won + ' Robux kazandınız!';
+            updateTotals();
+        }
+
+        function openWithdraw() {
+            switchScreen('screenWithdraw');
+            updateWTotal();
+        }
+
+        function updateTotals() {
+            document.getElementById('menuTotal').innerText = 'toplam robux= ' + totalRobux;
+        }
+
+        function updateWTotal() {
+            document.getElementById('wTotal').innerText = 'toplam robux= ' + totalRobux;
+        }
+
+        function checkWithdraw() {
+            const val = parseInt(document.getElementById('wInput').value) || 0;
+            const btn = document.getElementById('withdrawBtn');
+            if (val >= 3000 && totalRobux >= val) {
+                const robuxOut = Math.floor(val / 1000);
+                btn.innerText = '= ' + robuxOut + ' robux çek';
+                btn.style.display = 'block';
+            } else {
+                btn.style.display = 'none';
+            }
+        }
+
+        function withdraw() {
+            const val = parseInt(document.getElementById('wInput').value) || 0;
+            totalRobux -= val;
+            updateTotals();
+            updateWTotal();
+            alert('Çekim talebiniz alındı!');
+        }
+
+        function tryAdmin() {
+            tapCount++;
+            if (tapCount >= 5) {
+                const pin = prompt('PIN kodunu girin (1453):');
+                if (pin === '1453') {
+                    document.getElementById('adminPanel').style.display = 'block';
+                }
+                tapCount = 0;
+            }
+        }
+
+        function hideAdmin() {
+            document.getElementById('adminPanel').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
